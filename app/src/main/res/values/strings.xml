@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Take Sticker</string>
+
+    <string name="gallery_button">Stiker (%1$d)</string>
+    <string name="gallery_button_empty">Stiker (0)</string>
+    <string name="gallery_title">Stiker (%1$d)</string>
+    <string name="gallery_title_zero">Stiker</string>
+
+    <string name="save_png">Simpan PNG</string>
+    <string name="save_webp">Simpan WebP</string>
+
+    <string name="empty_title">Belum ada stiker</string>
+    <string name="empty_hint">Buka chat atau panel stiker di WhatsApp. Stiker akan otomatis terkumpul di sini.</string>
+
+    <string name="delete_all">Hapus semua</string>
+    <string name="clear_title">Hapus semua stiker?</string>
+    <string name="clear_message">File stiker yang tersimpan di aplikasi akan dihapus. File yang sudah diekspor tidak terpengaruh.</string>
+    <string name="clear_confirm">Hapus</string>
+    <string name="clear_done">Stiker di aplikasi dihapus</string>
+
+    <string name="export_png_done">%1$d stiker disimpan sebagai PNG</string>
+    <string name="export_webp_done">%1$d stiker disimpan sebagai WebP</string>
+    <string name="export_partial">%1$d tersimpan, %2$d gagal</string>
+    <string name="export_failed">Gagal menyimpan stiker</string>
+    <string name="no_stickers">Belum ada stiker untuk disimpan</string>
+
+    <string name="storage_permission_needed">Izin penyimpanan diperlukan untuk mengekspor</string>
+
+    <string name="webview_info">Info WebView</string>
+    <string name="webview_version">Paket: %1$s\nVersi: %2$s\nDocument-start hook: %3$s</string>
+    <string name="webview_version_unknown">Tidak diketahui</string>
+    <string name="webview_crash_title">WebView berhenti</string>
+    <string name="webview_crash_message">Muat ulang aplikasi untuk melanjutkan.</string>
+    <string name="reload">Muat ulang</string>
+
+    <string name="login_hint">Login ke WhatsApp Web dulu. Setelah masuk, stiker otomatis terkumpul.</string>
+    <string name="anim_badge">ANIM</string>
+    <string name="sticker_thumbnail">Stiker</string>
+</resources>

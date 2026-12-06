@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#FF25D366</color>
+    <color name="brand_dark">#FF128C7E</color>
+    <color name="on_primary">#FF07251A</color>
+    <color name="surface">#FF111B21</color>
+    <color name="surface_alt">#FF202C33</color>
+    <color name="on_surface">#FFE9EDEF</color>
+    <color name="on_surface_variant">#FF8696A0</color>
+    <color name="launcher_bg">#FF25D366</color>
+</resources>
