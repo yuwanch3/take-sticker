@@ -2,39 +2,54 @@
 <resources>
     <string name="app_name">Take Sticker</string>
 
-    <string name="gallery_button">Stiker (%1$d)</string>
-    <string name="gallery_button_empty">Stiker (0)</string>
+    <string name="home_tagline">Simpan stiker WhatsApp jadi gambar asli</string>
+    <string name="home_subtitle">Tanpa login, tanpa WebView, tanpa HP kedua. Aplikasi membaca file .webp yang sudah disimpan WhatsApp di HP ini.</string>
+
+    <string name="folders_title">Folder stiker</string>
+    <string name="folders_hint">Pilih folder WhatsApp Stickers untuk stiker dari chat, lalu tambahkan WhatsApp Backup Excluded Stickers untuk stiker dari pack.</string>
+    <string name="folder_empty">Belum ada folder dipilih.</string>
+    <string name="add_folder">Pilih folder stiker chat</string>
+    <string name="add_another_folder">Tambah folder chat lain</string>
+    <string name="add_pack_folder">Tambah folder stiker pack</string>
+    <string name="folder_added">Folder ditambahkan</string>
+    <string name="folder_already_added">Folder ini sudah ditambahkan</string>
+    <string name="folder_removed">Folder dihapus</string>
+    <string name="remove_folder_title">Hapus folder?</string>
+    <string name="remove_folder_message">Folder hanya dilepas dari aplikasi. File asli di WhatsApp tidak dihapus.</string>
+    <string name="remove">Hapus</string>
+
+    <string name="scan_idle">Pilih folder untuk mulai memindai.</string>
+    <string name="scanning">Memindai stiker…</string>
+    <string name="scan_done">%1$d stiker ditemukan.</string>
+    <string name="scan_done_warnings">%1$d stiker ditemukan, %2$d file dilewati.</string>
+    <string name="scan_failed">Gagal memindai folder.</string>
+    <string name="scan_again">Pindai ulang</string>
+    <string name="open_gallery">Buka galeri (%1$d)</string>
+    <string name="open_gallery_zero">Buka galeri</string>
+
+    <string name="how_to_title">Cara pakai</string>
+    <string name="how_to">1. Kirim atau terima stiker di WhatsApp supaya filenya tersimpan.\n2. Di sini, pilih folder Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers.\n3. Untuk stiker pack, tambahkan juga folder WhatsApp Backup Excluded Stickers.\n4. Tekan Pindai ulang, lalu buka galeri untuk menyimpan PNG/WebP.</string>
+    <string name="privacy_note">Semua diproses di HP. Aplikasi ini tidak punya izin internet.</string>
+
     <string name="gallery_title">Stiker (%1$d)</string>
     <string name="gallery_title_zero">Stiker</string>
+    <string name="gallery_summary">%1$d stiker • ketuk stiker untuk menyimpan satu</string>
+    <string name="gallery_summary_zero">0 stiker</string>
+    <string name="gallery_empty_title">Belum ada stiker</string>
+    <string name="gallery_empty_hint">Tambahkan folder di layar utama, lalu pindai ulang.</string>
 
-    <string name="save_png">Simpan PNG</string>
-    <string name="save_webp">Simpan WebP</string>
-
-    <string name="empty_title">Belum ada stiker</string>
-    <string name="empty_hint">Buka chat atau panel stiker di WhatsApp. Stiker akan otomatis terkumpul di sini.</string>
-
-    <string name="delete_all">Hapus semua</string>
-    <string name="clear_title">Hapus semua stiker?</string>
-    <string name="clear_message">File stiker yang tersimpan di aplikasi akan dihapus. File yang sudah diekspor tidak terpengaruh.</string>
-    <string name="clear_confirm">Hapus</string>
-    <string name="clear_done">Stiker di aplikasi dihapus</string>
+    <string name="save_png">Simpan semua PNG</string>
+    <string name="save_webp">Simpan semua WebP</string>
+    <string name="save_one_png">Simpan sebagai PNG</string>
+    <string name="save_one_webp">Simpan sebagai WebP</string>
 
     <string name="export_png_done">%1$d stiker disimpan sebagai PNG</string>
     <string name="export_webp_done">%1$d stiker disimpan sebagai WebP</string>
     <string name="export_partial">%1$d tersimpan, %2$d gagal</string>
     <string name="export_failed">Gagal menyimpan stiker</string>
     <string name="no_stickers">Belum ada stiker untuk disimpan</string>
-
     <string name="storage_permission_needed">Izin penyimpanan diperlukan untuk mengekspor</string>
 
-    <string name="webview_info">Info WebView</string>
-    <string name="webview_version">Paket: %1$s\nVersi: %2$s\nDocument-start hook: %3$s</string>
-    <string name="webview_version_unknown">Tidak diketahui</string>
-    <string name="webview_crash_title">WebView berhenti</string>
-    <string name="webview_crash_message">Muat ulang aplikasi untuk melanjutkan.</string>
-    <string name="reload">Muat ulang</string>
-
-    <string name="login_hint">Login ke WhatsApp Web dulu. Setelah masuk, stiker otomatis terkumpul.</string>
     <string name="anim_badge">ANIM</string>
     <string name="sticker_thumbnail">Stiker</string>
 </resources>

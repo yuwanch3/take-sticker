@@ -11,7 +11,9 @@ import com.takesticker.R
 import com.takesticker.data.Sticker
 import com.takesticker.databinding.ItemStickerBinding
 
-class StickerAdapter : ListAdapter<Sticker, StickerAdapter.StickerViewHolder>(Diff) {
+class StickerAdapter(
+    private val onClick: (Sticker) -> Unit
+) : ListAdapter<Sticker, StickerAdapter.StickerViewHolder>(Diff) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): StickerViewHolder {
         val binding = ItemStickerBinding.inflate(
@@ -19,7 +21,7 @@ class StickerAdapter : ListAdapter<Sticker, StickerAdapter.StickerViewHolder>(Di
             parent,
             false
         )
-        return StickerViewHolder(binding)
+        return StickerViewHolder(binding, onClick)
     }
 
     override fun onBindViewHolder(holder: StickerViewHolder, position: Int) {
@@ -27,22 +29,24 @@ class StickerAdapter : ListAdapter<Sticker, StickerAdapter.StickerViewHolder>(Di
     }
 
     class StickerViewHolder(
-        private val binding: ItemStickerBinding
+        private val binding: ItemStickerBinding,
+        private val onClick: (Sticker) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(sticker: Sticker) {
-            binding.thumbnail.load(sticker.file) {
+            binding.thumbnail.load(sticker.uri) {
                 crossfade(true)
             }
             binding.badge.isVisible = sticker.animated
             binding.badge.text = binding.root.context.getString(R.string.anim_badge)
             binding.dimensions.text = "${sticker.width}×${sticker.height}"
+            binding.root.setOnClickListener { onClick(sticker) }
         }
     }
 
     private object Diff : DiffUtil.ItemCallback<Sticker>() {
         override fun areItemsTheSame(oldItem: Sticker, newItem: Sticker): Boolean =
-            oldItem.hash == newItem.hash
+            oldItem.key == newItem.key
 
         override fun areContentsTheSame(oldItem: Sticker, newItem: Sticker): Boolean =
             oldItem == newItem

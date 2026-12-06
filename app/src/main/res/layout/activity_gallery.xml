@@ -15,6 +15,18 @@
         app:title="@string/gallery_title_zero"
         app:titleTextColor="@color/on_surface" />
 
+    <TextView
+        android:id="@+id/summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface_alt"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="10dp"
+        android:text="@string/gallery_summary_zero"
+        android:textColor="@color/on_surface_variant"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -38,7 +50,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/empty_title"
+                android:text="@string/gallery_empty_title"
                 android:textColor="@color/on_surface"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -48,7 +60,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="@string/empty_hint"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/gallery_empty_hint"
                 android:textColor="@color/on_surface_variant"
                 android:textSize="14sp" />
         </LinearLayout>

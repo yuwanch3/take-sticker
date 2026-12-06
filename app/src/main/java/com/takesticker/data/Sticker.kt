@@ -1,14 +1,18 @@
 package com.takesticker.data
 
-import java.io.File
+import android.net.Uri
 
+/**
+ * A sticker file that lives in one of the folders the user picked.
+ * The app never copies or changes the original file.
+ */
 data class Sticker(
-    val hash: String,
-    val file: File,
-    val mime: String,
+    val key: String,
+    val uri: Uri,
+    val displayName: String,
     val width: Int,
     val height: Int,
     val animated: Boolean,
     val sizeBytes: Long,
-    val addedAt: Long
+    val lastModified: Long
 )

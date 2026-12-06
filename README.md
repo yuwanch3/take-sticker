@@ -1,38 +1,78 @@
-# Take Sticker (POC)
+# Take Sticker
 
-Aplikasi Android **proof-of-concept** untuk mengumpulkan stiker WhatsApp dan
-menyimpannya sebagai gambar asli (PNG / WebP).
+Aplikasi Android untuk menyimpan stiker WhatsApp sebagai gambar asli **PNG / WebP**.
 
-Aplikasi ini membungkus `web.whatsapp.com` di dalam WebView, menyuntikkan hook
-kecil, lalu menangkap WebP yang sudah didekripsi WhatsApp. Tidak ada server,
-tidak ada upload — semua diproses di HP.
+Versi 0.2.0 tidak memakai WhatsApp Web, WebView, login, QR, atau nomor telepon.
+Aplikasi membaca file `.webp` yang WhatsApp sudah simpan di HP, lewat pemilih
+folder bawaan Android (Storage Access Framework).
 
-> Bukan aplikasi resmi WhatsApp. Gunakan dengan akun sendiri dan wajar.
+> Bukan aplikasi resmi WhatsApp. Gunakan dengan wajar.
 
-## Status
+## Cara kerja
 
-POC. Tujuannya membuktikan bahwa:
+WhatsApp Android menyimpan stiker yang pernah dikirim/diterima sebagai `.webp`:
 
-1. WhatsApp Web bisa login dan berjalan di WebView Android.
-2. Stiker bisa ditangkap sebagai WebP asli (bukan screenshot).
-3. Hasilnya bisa ditampilkan dan diekspor dengan kualitas utuh.
+```
+Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers
+```
+
+Stiker dari pack yang ditambahkan ada di:
+
+```
+Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Backup Excluded Stickers
+```
+
+Kamu memilih folder itu **sekali** di aplikasi. Setelah izin folder tersimpan,
+aplikasi bisa memindai dan mengekspor stiker kapan saja tanpa login.
+
+- Tanpa root
+- Tanpa WebView
+- Tanpa split-screen
+- Tanpa HP kedua
+- Tanpa izin internet
+- File WebP asli, animasi tetap utuh
 
 ## Kebutuhan
 
 - Android 8.0+ (minSdk 26)
-- WebView/Chrome modern (disarankan update lewat Play Store)
-- Akun WhatsApp aktif (disarankan nomor cadangan untuk eksperimen)
+- WhatsApp atau WhatsApp Business sudah pernah mengirim/menerima stiker
+- File manager bawaan Android (untuk pemilih folder)
+
+## Cara pakai
+
+1. Kirim atau terima stiker di WhatsApp supaya filenya tersimpan.
+2. Buka **Take Sticker**.
+3. Tekan **Pilih folder stiker**.
+4. Masuk ke:
+   `Android → media → com.whatsapp → WhatsApp → Media → WhatsApp Stickers`
+5. Tekan **Use this folder / Gunakan folder ini** lalu **Allow**.
+6. Untuk stiker pack, tekan **Tambah folder lain** dan pilih:
+   `Android → media → com.whatsapp → WhatsApp → Media → WhatsApp Backup Excluded Stickers`
+7. Tekan **Pindai ulang**.
+8. Buka **Galeri**. Ketuk satu stiker untuk menyimpannya, atau tekan
+   **Simpan semua PNG** / **Simpan semua WebP**.
+9. File masuk ke `Pictures/TakeSticker`.
+
+Untuk WhatsApp Business, folder ada di `com.whatsapp.w4b`.
 
 ## Build lewat GitHub Actions
 
-1. Upload folder ini ke repository GitHub.
-2. Buka tab **Actions** → workflow **Build APK**.
-3. Tunggu selesai, lalu unduh artifact `take-sticker-debug-<nomor>`.
-4. Di dalam ZIP artifact ada `app-debug.apk` — pasang di HP (izinkan
-   "Install unknown apps").
+Workflow ada di `.github/workflows/build-apk.yml`.
 
-Workflow berjalan otomatis saat push ke `main`/`master`, saat pull request, atau
-manual lewat **Run workflow**.
+1. Push ke branch `main`/`master`, atau jalankan **Build APK** manual dari tab
+   **Actions**.
+2. Setelah selesai, buka artifact `take-sticker-debug-apk`.
+3. Di dalamnya ada `app-debug.apk` — pasang di HP (izinkan "Install unknown
+   apps").
+
+Untuk membuat release baru, push tag:
+
+```powershell
+git tag -a v0.2.0 -m "Take Sticker v0.2.0"
+git push origin v0.2.0
+```
+
+Workflow akan build APK, upload artifact, lalu membuat GitHub Release otomatis.
 
 ## Build manual
 
@@ -46,40 +86,15 @@ app\build\outputs\apk\debug\app-debug.apk
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
-## Cara pakai
-
-1. Buka aplikasi → halaman WhatsApp Web muncul.
-2. Login:
-   - Scan QR dari HP/perangkat lain, **atau**
-   - pilih **Link with phone number** di WhatsApp Web, lalu masukkan kode 8 digit
-     dari WhatsApp di HP yang sama.
-3. Buka chat yang ada stikernya, atau buka panel stiker dan pilih tiap pack.
-4. Stiker otomatis terkumpul. Tombol **Stiker (n)** di kanan atas membuka galeri.
-5. Pilih **Simpan PNG** (gambar statis, transparan) atau **Simpan WebP**
-   (mempertahankan animasi). File masuk ke `Pictures/TakeSticker`.
-6. Tekan lama tombol **Stiker (n)** untuk melihat versi WebView dan status hook.
-
-## Kriteria lolos POC
-
-- [ ] WhatsApp Web terbuka dan bisa login.
-- [ ] Sesi tetap login setelah aplikasi ditutup-buka.
-- [ ] Stiker statis tertangkap sebagai WebP.
-- [ ] Stiker animasi tertangkap dan file `.webp` masih bergerak.
-- [ ] Export PNG punya area transparan.
-- [ ] Pindah pack di panel stiker menambah stiker baru.
-- [ ] Tidak crash setelah ±50 stiker.
-
-Kalau salah satu gagal, proyek berhenti di POC (sesuai keputusan awal).
-
 ## Batasan
 
-- Hanya stiker yang **dimuat WhatsApp Web** yang tertangkap. Stiker yang tidak
-  pernah tampil di Web tidak akan terdeteksi.
-- Ini bukan akses ke penyimpanan privat WhatsApp di HP.
-- Animasi tidak bisa jadi PNG beranimasi (PNG hanya frame pertama); gunakan WebP
-  untuk animasi.
-- WhatsApp bisa mengubah halaman sewaktu-waktu, sehingga hook perlu dirawat.
-- WebView tertentu bisa ditolak WhatsApp. Kalau terjadi, update WebView/Chrome.
+- Hanya stiker yang **pernah dikirim/diterima** atau **pernah diunduh** yang ada
+  di folder. Stiker yang belum pernah muncul di chat tidak bisa dibaca.
+- Aplikasi tidak mengubah atau menghapus file asli WhatsApp.
+- PNG hanya menyimpan frame pertama. Gunakan WebP untuk stiker animasi.
+- Kalau folder dipindahkan/dihapus, pilih ulang foldernya.
+- Beberapa file manager/OS bisa menyembunyikan folder `Android/media`; gunakan
+  pemilih folder dari aplikasi ini, bukan file manager biasa.
 
 ## Struktur
 
@@ -87,21 +102,23 @@ Kalau salah satu gagal, proyek berhenti di POC (sesuai keputusan awal).
 app/src/main/
 ├─ java/com/takesticker/
 │  ├─ TakeStickerApp.kt
-│  ├─ MainActivity.kt              # WebView + injeksi + tombol galeri
-│  ├─ web/StickerBridge.kt         # JS -> Kotlin
+│  ├─ MainActivity.kt              # pilih folder + status scan
 │  ├─ data/Sticker.kt
-│  ├─ data/StickerRepository.kt    # simpan + dedupe SHA-256
+│  ├─ data/StickerFolder.kt
+│  ├─ data/ScanState.kt
+│  ├─ data/StickerRepository.kt    # baca folder SAF + index stiker
 │  ├─ data/WebpInfo.kt             # parser header WebP
 │  ├─ ui/GalleryActivity.kt
 │  ├─ ui/StickerAdapter.kt
 │  └─ export/StickerExporter.kt    # PNG / WebP ke MediaStore
-├─ res/raw/hook.js                 # hook createObjectURL + DOM fallback
-└─ res/layout/...
+├─ res/layout/...
+└─ res/values/strings.xml
 ```
 
 ## Privasi
 
-- Tidak ada permission jaringan selain `INTERNET` (untuk WhatsApp Web).
-- Tidak ada analytics, tidak ada server.
-- File stiker disimpan di storage privat aplikasi, lalu disalin ke galeri saat
-  kamu menekan tombol simpan.
+- Tidak ada permission `INTERNET`.
+- Tidak ada analytics, server, atau upload.
+- Aplikasi hanya membaca folder yang kamu pilih.
+- File asli stiker tidak diubah/dihapus.
+- File hasil ekspor ditulis ke `Pictures/TakeSticker` lewat MediaStore.

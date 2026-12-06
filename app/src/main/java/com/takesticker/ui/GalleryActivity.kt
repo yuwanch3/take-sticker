@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import com.takesticker.R
+import com.takesticker.data.ScanState
 import com.takesticker.data.Sticker
 import com.takesticker.data.StickerRepository
 import com.takesticker.databinding.ActivityGalleryBinding
@@ -26,17 +27,19 @@ import kotlinx.coroutines.withContext
 class GalleryActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityGalleryBinding
-    private val adapter = StickerAdapter()
+    private val adapter = StickerAdapter { sticker -> showStickerOptions(sticker) }
 
     private var current: List<Sticker> = emptyList()
-    private var pendingExport: StickerExporter.Format? = null
+    private var scanning = false
+    private var exporting = false
+    private var pendingExport: Pair<List<Sticker>, StickerExporter.Format>? = null
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            val format = pendingExport
+            val pending = pendingExport
             pendingExport = null
-            if (granted && format != null) {
-                startExport(format)
+            if (granted && pending != null) {
+                startExport(pending.first, pending.second)
             } else {
                 toast(getString(R.string.storage_permission_needed))
             }
@@ -51,8 +54,8 @@ class GalleryActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { finish() }
         binding.toolbar.inflateMenu(R.menu.gallery_menu)
         binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_clear) {
-                confirmClear()
+            if (item.itemId == R.id.action_refresh) {
+                StickerRepository.refresh(applicationContext)
                 true
             } else {
                 false
@@ -64,32 +67,73 @@ class GalleryActivity : AppCompatActivity() {
         binding.grid.setHasFixedSize(true)
 
         binding.savePng.setOnClickListener {
-            requestExport(StickerExporter.Format.PNG)
+            requestExport(current, StickerExporter.Format.PNG)
         }
         binding.saveWebp.setOnClickListener {
-            requestExport(StickerExporter.Format.WEBP)
+            requestExport(current, StickerExporter.Format.WEBP)
         }
 
-        observeStickers()
+        observeState()
     }
 
-    private fun observeStickers() {
+    private fun observeState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                StickerRepository.stickers.collect { stickers ->
-                    current = stickers
-                    adapter.submitList(stickers)
-                    binding.empty.isVisible = stickers.isEmpty()
-                    binding.grid.isVisible = stickers.isNotEmpty()
-                    binding.toolbar.title = getString(R.string.gallery_title, stickers.size)
-                    setButtonsEnabled(stickers.isNotEmpty())
+                launch {
+                    StickerRepository.stickers.collect { stickers ->
+                        current = stickers
+                        adapter.submitList(stickers)
+                        updateUi()
+                    }
+                }
+                launch {
+                    StickerRepository.state.collect { state ->
+                        scanning = state is ScanState.Scanning
+                        updateUi()
+                    }
                 }
             }
         }
     }
 
-    private fun requestExport(format: StickerExporter.Format) {
-        if (current.isEmpty()) {
+    private fun updateUi() {
+        val hasStickers = current.isNotEmpty()
+        binding.empty.isVisible = !hasStickers
+        binding.grid.isVisible = hasStickers
+        binding.summary.isVisible = hasStickers
+        binding.toolbar.title = if (hasStickers) {
+            getString(R.string.gallery_title, current.size)
+        } else {
+            getString(R.string.gallery_title_zero)
+        }
+        binding.summary.text = getString(R.string.gallery_summary, current.size)
+        binding.progress.isVisible = scanning || exporting
+
+        val enabled = hasStickers && !scanning && !exporting
+        binding.savePng.isEnabled = enabled
+        binding.saveWebp.isEnabled = enabled
+        binding.toolbar.menu.findItem(R.id.action_refresh)?.isEnabled = !scanning && !exporting
+    }
+
+    private fun showStickerOptions(sticker: Sticker) {
+        val options = arrayOf(
+            getString(R.string.save_one_png),
+            getString(R.string.save_one_webp)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(sticker.displayName)
+            .setItems(options) { _, which ->
+                requestExport(
+                    listOf(sticker),
+                    if (which == 0) StickerExporter.Format.PNG else StickerExporter.Format.WEBP
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun requestExport(stickers: List<Sticker>, format: StickerExporter.Format) {
+        if (stickers.isEmpty()) {
             toast(getString(R.string.no_stickers))
             return
         }
@@ -99,24 +143,24 @@ class GalleryActivity : AppCompatActivity() {
                 Manifest.permission.WRITE_EXTERNAL_STORAGE
             ) != PackageManager.PERMISSION_GRANTED
         ) {
-            pendingExport = format
+            pendingExport = stickers to format
             permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             return
         }
-        startExport(format)
+        startExport(stickers, format)
     }
 
-    private fun startExport(format: StickerExporter.Format) {
-        val stickers = current
-        binding.progress.isVisible = true
-        setButtonsEnabled(false)
+    private fun startExport(stickers: List<Sticker>, format: StickerExporter.Format) {
+        if (stickers.isEmpty() || exporting) return
+        exporting = true
+        updateUi()
 
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 StickerExporter.export(applicationContext, stickers, format)
             }
-            binding.progress.isVisible = false
-            setButtonsEnabled(current.isNotEmpty())
+            exporting = false
+            updateUi()
 
             val message = when {
                 result.saved == 0 -> getString(R.string.export_failed)
@@ -131,29 +175,6 @@ class GalleryActivity : AppCompatActivity() {
             }
             toast(message)
         }
-    }
-
-    private fun confirmClear() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.clear_title)
-            .setMessage(R.string.clear_message)
-            .setPositiveButton(R.string.clear_confirm) { _, _ ->
-                binding.progress.isVisible = true
-                lifecycleScope.launch {
-                    withContext(Dispatchers.IO) {
-                        StickerRepository.clear(applicationContext)
-                    }
-                    binding.progress.isVisible = false
-                    toast(getString(R.string.clear_done))
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun setButtonsEnabled(enabled: Boolean) {
-        binding.savePng.isEnabled = enabled
-        binding.saveWebp.isEnabled = enabled
     }
 
     private fun toast(message: String) {

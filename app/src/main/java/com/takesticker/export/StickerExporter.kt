@@ -9,7 +9,6 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.takesticker.data.Sticker
 import java.io.ByteArrayOutputStream
-import java.io.File
 
 object StickerExporter {
 
@@ -24,17 +23,22 @@ object StickerExporter {
         for (sticker in stickers) {
             try {
                 val bytes = when (format) {
-                    Format.PNG -> toPng(sticker.file)
-                    Format.WEBP -> sticker.file.readBytes()
+                    Format.PNG -> toPng(context, sticker)
+                    Format.WEBP -> readBytes(context, sticker)
                 }
-                if (bytes == null) {
+                if (bytes == null || bytes.isEmpty()) {
                     failed++
                     continue
                 }
+
                 val extension = if (format == Format.PNG) "png" else "webp"
                 val mime = if (format == Format.PNG) "image/png" else "image/webp"
-                val name = "sticker_${sticker.hash.take(10)}.$extension"
-                if (save(context, name, mime, bytes)) saved++ else failed++
+                val baseName = sticker.displayName
+                    .substringBeforeLast('.', sticker.displayName)
+                    .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    .ifBlank { "sticker_${Integer.toHexString(sticker.key.hashCode())}" }
+
+                if (save(context, "$baseName.$extension", mime, bytes)) saved++ else failed++
             } catch (_: Throwable) {
                 failed++
             }
@@ -42,8 +46,16 @@ object StickerExporter {
         return Result(saved, failed)
     }
 
-    private fun toPng(file: File): ByteArray? {
-        val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+    private fun readBytes(context: Context, sticker: Sticker): ByteArray? =
+        context.contentResolver.openInputStream(sticker.uri)?.use { input ->
+            input.readBytes().takeIf { it.size <= MAX_EXPORT_BYTES }
+        }
+
+    private fun toPng(context: Context, sticker: Sticker): ByteArray? {
+        val bitmap: Bitmap = context.contentResolver.openInputStream(sticker.uri)?.use {
+            BitmapFactory.decodeStream(it)
+        } ?: return null
+
         return try {
             ByteArrayOutputStream().use { output ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
@@ -93,4 +105,6 @@ object StickerExporter {
             false
         }
     }
+
+    private const val MAX_EXPORT_BYTES = 32 * 1024 * 1024
 }

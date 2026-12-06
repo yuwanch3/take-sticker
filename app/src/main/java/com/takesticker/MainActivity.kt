@@ -1,284 +1,190 @@
 package com.takesticker
 
-import android.annotation.SuppressLint
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.util.Log
-import android.webkit.CookieManager
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.provider.DocumentsContract
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.webkit.WebViewCompat
-import androidx.webkit.WebViewFeature
+import com.takesticker.data.ScanState
+import com.takesticker.data.StickerFolder
 import com.takesticker.data.StickerRepository
 import com.takesticker.databinding.ActivityMainBinding
+import com.takesticker.databinding.ItemFolderBinding
 import com.takesticker.ui.GalleryActivity
-import com.takesticker.web.StickerBridge
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
-    private val hookScript: String by lazy {
-        resources.openRawResource(R.raw.hook).bufferedReader().use { it.readText() }
-    }
+    private val folderPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            lifecycleScope.launch {
+                val added = StickerRepository.addFolder(applicationContext, uri)
+                toast(
+                    getString(
+                        if (added) R.string.folder_added else R.string.folder_already_added
+                    )
+                )
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         StickerRepository.init(applicationContext)
-
-        setupWebView()
         setupUi()
-        observeStickers()
-
-        if (savedInstanceState == null) {
-            binding.webView.loadUrl(WHATSAPP_URL)
-            showFirstRunHint()
-        } else {
-            binding.webView.restoreState(savedInstanceState)
-        }
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (binding.webView.canGoBack()) {
-                    binding.webView.goBack()
-                } else {
-                    finish()
-                }
-            }
-        })
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun setupWebView() {
-        val webView = binding.webView
-        with(webView.settings) {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            loadsImagesAutomatically = true
-            mediaPlaybackRequiresUserGesture = false
-            cacheMode = WebSettings.LOAD_DEFAULT
-            userAgentString = DESKTOP_USER_AGENT
-            allowFileAccess = false
-            allowContentAccess = false
-            setSupportZoom(false)
-            builtInZoomControls = false
-            displayZoomControls = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            setSupportMultipleWindows(false)
-        }
-
-        CookieManager.getInstance().apply {
-            setAcceptCookie(true)
-            setAcceptThirdPartyCookies(webView, true)
-        }
-
-        webView.addJavascriptInterface(StickerBridge(this), "TakeStickerBridge")
-
-        webView.webViewClient = object : WebViewClient() {
-            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                super.onPageStarted(view, url, favicon)
-                binding.progress.isVisible = true
-                injectHook(view)
-            }
-
-            override fun onPageFinished(view: WebView?, url: String?) {
-                super.onPageFinished(view, url)
-                binding.progress.isVisible = false
-                injectHook(view)
-            }
-
-            override fun onPageCommitVisible(view: WebView?, url: String?) {
-                super.onPageCommitVisible(view, url)
-                injectHook(view)
-            }
-
-            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
-                super.doUpdateVisitedHistory(view, url, isReload)
-                injectHook(view)
-            }
-
-            override fun shouldOverrideUrlLoading(
-                view: WebView?,
-                request: WebResourceRequest?
-            ): Boolean {
-                val uri = request?.url ?: return true
-                if (isWhatsAppHost(uri)) return false
-                return openExternally(uri)
-            }
-
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
-            ) {
-                super.onReceivedError(view, request, error)
-                if (request?.isForMainFrame == true) {
-                    Log.w(TAG, "Main frame error: ${error?.description}")
-                    binding.progress.isVisible = false
-                }
-            }
-
-            override fun onRenderProcessGone(
-                view: WebView?,
-                detail: android.webkit.RenderProcessGoneDetail?
-            ): Boolean {
-                Log.e(TAG, "WebView renderer gone, didCrash=${detail?.didCrash()}")
-                showRendererCrash()
-                return true
-            }
-        }
-
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                super.onProgressChanged(view, newProgress)
-                binding.progress.isVisible = newProgress < 100
-                binding.progress.progress = newProgress
-            }
-
-            override fun onConsoleMessage(
-                consoleMessage: android.webkit.ConsoleMessage?
-            ): Boolean {
-                if (BuildConfig.DEBUG) {
-                    Log.d(TAG, "JS: ${consoleMessage?.message()}")
-                }
-                return true
-            }
-        }
-
-        installDocumentStartHook(webView)
-    }
-
-    private fun installDocumentStartHook(webView: WebView) {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            Log.w(TAG, "DOCUMENT_START_SCRIPT not supported, using page callbacks only")
-            return
-        }
-        runCatching {
-            WebViewCompat.addDocumentStartJavaScript(
-                webView,
-                hookScript,
-                setOf(WHATSAPP_ORIGIN, "https://*.whatsapp.com")
-            )
-        }.onFailure { Log.w(TAG, "Failed to install document-start hook", it) }
-    }
-
-    private fun injectHook(webView: WebView?) {
-        webView ?: return
-        runCatching { webView.evaluateJavascript(hookScript, null) }
+        observeState()
     }
 
     private fun setupUi() {
-        binding.galleryButton.setOnClickListener {
-            startActivity(Intent(this, GalleryActivity::class.java))
+        binding.addFolder.setOnClickListener {
+            folderPicker.launch(initialFolderUri(pack = false))
         }
-        binding.galleryButton.setOnLongClickListener {
-            showWebViewInfo()
-            true
+        binding.addPackFolder.setOnClickListener {
+            folderPicker.launch(initialFolderUri(pack = true))
+        }
+        binding.refresh.setOnClickListener {
+            StickerRepository.refresh(applicationContext)
+        }
+        binding.openGallery.setOnClickListener {
+            startActivity(Intent(this, GalleryActivity::class.java))
         }
     }
 
-    private fun observeStickers() {
+    private fun observeState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                StickerRepository.stickers.collect { stickers ->
-                    binding.galleryButton.text =
-                        getString(R.string.gallery_button, stickers.size)
+                launch {
+                    StickerRepository.folders.collect { folders ->
+                        renderFolders(folders)
+                        updateButtons()
+                    }
+                }
+                launch {
+                    StickerRepository.stickers.collect {
+                        renderGalleryButton()
+                        updateButtons()
+                    }
+                }
+                launch {
+                    StickerRepository.state.collect { state ->
+                        renderScanState(state)
+                        updateButtons()
+                    }
                 }
             }
         }
     }
 
-    private fun showFirstRunHint() {
-        val prefs = getSharedPreferences("take_sticker", MODE_PRIVATE)
-        if (prefs.getBoolean("hint_shown", false)) return
-        prefs.edit().putBoolean("hint_shown", true).apply()
-        Toast.makeText(this, R.string.login_hint, Toast.LENGTH_LONG).show()
-    }
-
-    private fun showWebViewInfo() {
-        val pkg = WebViewCompat.getCurrentWebViewPackage(this)
-        val supported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-        val text = getString(
-            R.string.webview_version,
-            pkg?.packageName ?: getString(R.string.webview_version_unknown),
-            pkg?.versionName ?: getString(R.string.webview_version_unknown),
-            if (supported) "aktif" else "tidak didukung"
+    private fun renderFolders(folders: List<StickerFolder>) {
+        binding.folderList.removeAllViews()
+        binding.folderEmpty.isVisible = folders.isEmpty()
+        binding.folderList.isVisible = folders.isNotEmpty()
+        binding.addFolder.text = getString(
+            if (folders.isEmpty()) R.string.add_folder else R.string.add_another_folder
         )
-        AlertDialog.Builder(this)
-            .setTitle(R.string.webview_info)
-            .setMessage(text)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-    }
 
-    private fun showRendererCrash() {
-        if (isFinishing || isDestroyed) return
-        AlertDialog.Builder(this)
-            .setTitle(R.string.webview_crash_title)
-            .setMessage(R.string.webview_crash_message)
-            .setCancelable(false)
-            .setPositiveButton(R.string.reload) { _, _ -> recreate() }
-            .show()
-    }
-
-    private fun isWhatsAppHost(uri: Uri): Boolean {
-        val host = uri.host ?: return false
-        return host == "web.whatsapp.com" ||
-            host.endsWith(".whatsapp.com") ||
-            host == "whatsapp.com"
-    }
-
-    private fun openExternally(uri: Uri): Boolean {
-        return runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
-            true
-        }.getOrDefault(true)
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        binding.webView.saveState(outState)
-    }
-
-    override fun onDestroy() {
-        runCatching {
-            binding.webView.removeJavascriptInterface("TakeStickerBridge")
-            binding.webView.loadUrl("about:blank")
-            binding.webView.stopLoading()
-            binding.webView.destroy()
+        for (folder in folders) {
+            val item = ItemFolderBinding.inflate(layoutInflater, binding.folderList, false)
+            item.folderName.text = folder.label
+            item.folderUri.text = folder.uri.lastPathSegment
+                ?.replace("%2F", "/")
+                ?.replace("%3A", ":")
+                ?: folder.uri.toString()
+            item.removeFolder.setOnClickListener { confirmRemoveFolder(folder) }
+            binding.folderList.addView(item.root)
         }
-        super.onDestroy()
+    }
+
+    private fun confirmRemoveFolder(folder: StickerFolder) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.remove_folder_title)
+            .setMessage(R.string.remove_folder_message)
+            .setPositiveButton(R.string.remove) { _, _ ->
+                lifecycleScope.launch {
+                    if (StickerRepository.removeFolder(applicationContext, folder.uri)) {
+                        toast(getString(R.string.folder_removed))
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun renderScanState(state: ScanState) {
+        binding.progress.isVisible = state is ScanState.Scanning
+        binding.scanStatus.text = when (state) {
+            ScanState.Idle -> getString(R.string.scan_idle)
+            ScanState.Scanning -> getString(R.string.scanning)
+            is ScanState.Done -> if (state.warnings > 0) {
+                getString(R.string.scan_done_warnings, state.count, state.warnings)
+            } else {
+                getString(R.string.scan_done, state.count)
+            }
+
+            is ScanState.Error -> getString(R.string.scan_failed)
+        }
+    }
+
+    private fun renderGalleryButton() {
+        val count = StickerRepository.stickers.value.size
+        binding.openGallery.text = if (count == 0) {
+            getString(R.string.open_gallery_zero)
+        } else {
+            getString(R.string.open_gallery, count)
+        }
+    }
+
+    private fun updateButtons() {
+        val scanning = StickerRepository.state.value is ScanState.Scanning
+        val hasFolders = StickerRepository.folders.value.isNotEmpty()
+        val hasStickers = StickerRepository.stickers.value.isNotEmpty()
+
+        binding.refresh.isEnabled = hasFolders && !scanning
+        binding.openGallery.isEnabled = hasStickers && !scanning
+    }
+
+    private fun initialFolderUri(pack: Boolean): Uri? = runCatching {
+        val business = !isPackageInstalled(PACKAGE_WHATSAPP) &&
+            isPackageInstalled(PACKAGE_WHATSAPP_BUSINESS)
+        val root = if (business) {
+            "Android/media/com.whatsapp.w4b/WhatsApp Business"
+        } else {
+            "Android/media/com.whatsapp/WhatsApp"
+        }
+        val folder = when {
+            pack && business -> "Media/WhatsApp Business Backup Excluded Stickers"
+            pack -> "Media/WhatsApp Backup Excluded Stickers"
+            business -> "Media/WhatsApp Business Stickers"
+            else -> "Media/WhatsApp Stickers"
+        }
+        DocumentsContract.buildDocumentUri(
+            EXTERNAL_STORAGE_AUTHORITY,
+            "primary:$root/$folder"
+        )
+    }.getOrNull()
+
+    private fun isPackageInstalled(packageName: String): Boolean =
+        packageManager.getLaunchIntentForPackage(packageName) != null
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private companion object {
-        const val TAG = "TakeSticker"
-        const val WHATSAPP_URL = "https://web.whatsapp.com/"
-        const val WHATSAPP_ORIGIN = "https://web.whatsapp.com"
-
-        const val DESKTOP_USER_AGENT =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
-                "AppleWebKit/537.36 (KHTML, like Gecko) " +
-                "Chrome/131.0.0.0 Safari/537.36"
+        const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
+        const val PACKAGE_WHATSAPP = "com.whatsapp"
+        const val PACKAGE_WHATSAPP_BUSINESS = "com.whatsapp.w4b"
     }
 }
