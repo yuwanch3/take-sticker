@@ -2,7 +2,7 @@
 
 Aplikasi Android untuk menyimpan stiker WhatsApp sebagai gambar asli **PNG / WebP**.
 
-Versi 0.2.0 tidak memakai WhatsApp Web, WebView, login, QR, atau nomor telepon.
+Versi 0.2.1 tidak memakai WhatsApp Web, WebView, login, QR, atau nomor telepon.
 Aplikasi membaca file `.webp` yang WhatsApp sudah simpan di HP, lewat pemilih
 folder bawaan Android (Storage Access Framework).
 
@@ -32,6 +32,28 @@ aplikasi bisa memindai dan mengekspor stiker kapan saja tanpa login.
 - Tanpa izin internet
 - File WebP asli, animasi tetap utuh
 
+## Favorit
+
+WhatsApp menyimpan daftar favoritnya di database privat aplikasi, yang tidak
+bisa dibaca aplikasi lain tanpa root. Yang bisa dibaca adalah backup WhatsApp di:
+
+```
+Android/media/com.whatsapp/WhatsApp/Backups/Stickers
+```
+
+Nama setiap file di folder itu adalah **fingerprint SHA-256** dari stiker yang
+disimpan WhatsApp (favorit, yang terakhir dipakai, dan yang kamu buat sendiri).
+Aplikasi menghitung fingerprint yang sama untuk stiker yang ditemukan, lalu
+menandainya **FAV**.
+
+Karena itu:
+
+- Tambahkan `Backups/Stickers` sebagai **folder favorit**.
+- Nyalakan **Hanya tampilkan favorit** untuk menyaring.
+- Favorit yang **belum pernah dikirim/diterima** tidak ada di folder chat,
+  jadi belum bisa dibaca. Kirim sekali ke diri sendiri agar muncul.
+- Daftar backup juga memuat stiker yang terakhir dipakai, bukan hanya favorit.
+
 ## Kebutuhan
 
 - Android 8.0+ (minSdk 26)
@@ -42,18 +64,37 @@ aplikasi bisa memindai dan mengekspor stiker kapan saja tanpa login.
 
 1. Kirim atau terima stiker di WhatsApp supaya filenya tersimpan.
 2. Buka **Take Sticker**.
-3. Tekan **Pilih folder stiker**.
+3. Tekan **Pilih folder stiker chat**.
 4. Masuk ke:
    `Android → media → com.whatsapp → WhatsApp → Media → WhatsApp Stickers`
 5. Tekan **Use this folder / Gunakan folder ini** lalu **Allow**.
-6. Untuk stiker pack, tekan **Tambah folder lain** dan pilih:
+6. Untuk stiker pack, tekan **Tambah folder stiker pack** dan pilih:
    `Android → media → com.whatsapp → WhatsApp → Media → WhatsApp Backup Excluded Stickers`
-7. Tekan **Pindai ulang**.
-8. Buka **Galeri**. Ketuk satu stiker untuk menyimpannya, atau tekan
+7. Untuk favorit, tekan **Pilih folder favorit** dan pilih:
+   `Android → media → com.whatsapp → WhatsApp → Backups → Stickers`
+8. Tekan **Pindai ulang**.
+9. Buka **Galeri**. Ketuk satu stiker untuk menyimpannya, atau tekan
    **Simpan semua PNG** / **Simpan semua WebP**.
-9. File masuk ke `Pictures/TakeSticker`.
+10. File masuk ke `Pictures/TakeSticker`.
 
-Untuk WhatsApp Business, folder ada di `com.whatsapp.w4b`.
+Untuk WhatsApp Business, folder ada di `com.whatsapp.w4b` dengan nama
+`WhatsApp Business ...`.
+
+## Kalau scan menemukan 0 stiker
+
+Kalau ada tulisan **"file dilewati"**, ketuk **Lihat detail file yang dilewati**.
+Dialog itu menunjukkan alasan per file (tidak bisa dibaca, bukan WebP, terlalu
+besar, header rusak) dan daftar contohnya. Tombol **Salin** menyalin detail itu
+supaya mudah dilaporkan.
+
+Penyebab umum dan solusinya:
+
+- **Folder salah** — pastikan yang dipilih berisi file `.webp`, bukan folder
+  induk `Media`.
+- **Stiker belum pernah dikirim/diterima** — kirim sekali di WhatsApp.
+- **Folder dipindah/dihapus** — pilih ulang foldernya.
+- **Penyedia folder tidak melaporkan ukuran file** — versi 0.2.1 tidak lagi
+  mewajibkan ukuran file; scanner membaca isi file langsung.
 
 ## Build lewat GitHub Actions
 
@@ -65,11 +106,16 @@ Workflow ada di `.github/workflows/build-apk.yml`.
 3. Di dalamnya ada `app-debug.apk` — pasang di HP (izinkan "Install unknown
    apps").
 
+APK memakai keystore debug tetap (`keystore/debug.keystore`), jadi versi-versi
+berikutnya bisa dipasang langsung di atas versi lama. Kalau kamu memasang
+v0.2.0 dari build Actions sebelumnya, kuncinya berbeda: **uninstall v0.2.0
+sekali**, lalu pasang v0.2.1.
+
 Untuk membuat release baru, push tag:
 
 ```powershell
-git tag -a v0.2.0 -m "Take Sticker v0.2.0"
-git push origin v0.2.0
+git tag -a v0.2.1 -m "Take Sticker v0.2.1"
+git push origin v0.2.1
 ```
 
 Workflow akan build APK, upload artifact, lalu membuat GitHub Release otomatis.
@@ -90,11 +136,12 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 - Hanya stiker yang **pernah dikirim/diterima** atau **pernah diunduh** yang ada
   di folder. Stiker yang belum pernah muncul di chat tidak bisa dibaca.
+- Daftar favorit persis ada di database privat WhatsApp. Aplikasi memakai
+  fingerprint dari `Backups/Stickers`; daftar itu juga memuat stiker yang
+  terakhir dipakai dan yang kamu buat.
 - Aplikasi tidak mengubah atau menghapus file asli WhatsApp.
 - PNG hanya menyimpan frame pertama. Gunakan WebP untuk stiker animasi.
 - Kalau folder dipindahkan/dihapus, pilih ulang foldernya.
-- Beberapa file manager/OS bisa menyembunyikan folder `Android/media`; gunakan
-  pemilih folder dari aplikasi ini, bukan file manager biasa.
 
 ## Struktur
 
@@ -102,11 +149,11 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 app/src/main/
 ├─ java/com/takesticker/
 │  ├─ TakeStickerApp.kt
-│  ├─ MainActivity.kt              # pilih folder + status scan
+│  ├─ MainActivity.kt              # pilih folder + status scan + filter favorit
 │  ├─ data/Sticker.kt
-│  ├─ data/StickerFolder.kt
-│  ├─ data/ScanState.kt
-│  ├─ data/StickerRepository.kt    # baca folder SAF + index stiker
+│  ├─ data/StickerFolder.kt        # jenis folder: chat / pack / favorit
+│  ├─ data/ScanState.kt            # hasil scan + alasan file dilewati
+│  ├─ data/StickerRepository.kt    # baca folder SAF, fingerprint favorit
 │  ├─ data/WebpInfo.kt             # parser header WebP
 │  ├─ ui/GalleryActivity.kt
 │  ├─ ui/StickerAdapter.kt

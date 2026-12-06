@@ -39,7 +39,13 @@ class StickerAdapter(
             }
             binding.badge.isVisible = sticker.animated
             binding.badge.text = binding.root.context.getString(R.string.anim_badge)
-            binding.dimensions.text = "${sticker.width}×${sticker.height}"
+            binding.favBadge.isVisible = sticker.saved
+            binding.favBadge.text = binding.root.context.getString(R.string.favorite_badge)
+            binding.dimensions.text = if (sticker.width > 0 && sticker.height > 0) {
+                "${sticker.width}×${sticker.height}"
+            } else {
+                binding.root.context.getString(R.string.dimensions_unknown)
+            }
             binding.root.setOnClickListener { onClick(sticker) }
         }
     }

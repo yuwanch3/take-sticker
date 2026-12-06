@@ -84,15 +84,18 @@ jobs:
           files: dist/app-debug.apk
           generate_release_notes: true
           body: |
-            Take Sticker v0.2.0 — simpan stiker WhatsApp sebagai PNG/WebP.
+            Take Sticker ${{ github.ref_name }} — simpan stiker WhatsApp sebagai PNG/WebP.
 
             **Cara pakai:**
             1. Install `app-debug.apk` (izinkan "install unknown apps").
-            2. Buka aplikasi, tekan **Pilih folder stiker**.
+            2. Buka aplikasi, tekan **Pilih folder stiker chat**.
             3. Pilih `Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers`.
             4. Tambahkan juga `WhatsApp Backup Excluded Stickers` kalau ingin stiker pack.
-            5. Tekan **Pindai ulang**, lalu buka galeri dan simpan PNG/WebP.
+            5. Untuk favorit, tambahkan folder `Backups/Stickers`, lalu nyalakan **Hanya tampilkan favorit**.
+            6. Tekan **Pindai ulang**, lalu buka galeri dan simpan PNG/WebP.
 
             Tanpa login, tanpa WebView, tanpa split-screen, tanpa HP kedua.
 
             **Catatan:** ini APK debug (signed dengan debug key), bukan build Play Store. Aplikasi hanya membaca folder yang kamu pilih dan tidak mengubah file asli WhatsApp.
+
+            Kalau v0.2.0 dari build sebelumnya tidak bisa ditimpa, uninstall dulu sekali. Versi berikutnya memakai kunci tetap dan bisa update langsung.

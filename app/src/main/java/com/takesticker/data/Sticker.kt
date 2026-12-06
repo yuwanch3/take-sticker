@@ -14,5 +14,7 @@ data class Sticker(
     val height: Int,
     val animated: Boolean,
     val sizeBytes: Long,
-    val lastModified: Long
+    val lastModified: Long,
+    /** WhatsApp still keeps this sticker in its own collection (favourite, recent or made). */
+    val saved: Boolean = false
 )

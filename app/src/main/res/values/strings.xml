@@ -8,11 +8,19 @@
     <string name="folders_title">Folder stiker</string>
     <string name="folders_hint">Pilih folder WhatsApp Stickers untuk stiker dari chat, lalu tambahkan WhatsApp Backup Excluded Stickers untuk stiker dari pack.</string>
     <string name="folder_empty">Belum ada folder dipilih.</string>
+    <string name="folder_empty_first">Belum ada folder dipilih. Mulai dari folder stiker chat.</string>
+    <string name="folder_empty_saved_only">Folder favorit sudah dipilih. Sekarang tambahkan folder stiker chat.</string>
+    <string name="folder_already_added">Folder ini sudah ditambahkan</string>
     <string name="add_folder">Pilih folder stiker chat</string>
     <string name="add_another_folder">Tambah folder chat lain</string>
     <string name="add_pack_folder">Tambah folder stiker pack</string>
+    <string name="add_saved_folder">Pilih folder favorit (Backups/Stickers)</string>
+    <string name="change_saved_folder">Ganti folder favorit</string>
+    <string name="saved_folder_hint">Opsional. Folder Backups/Stickers tidak berisi gambar yang bisa dibuka. Aplikasi hanya membaca nama filenya untuk menandai stiker favorit.</string>
+    <string name="folder_prefix_pack">Pack · %1$s</string>
+    <string name="folder_prefix_saved">Favorit · %1$s</string>
     <string name="folder_added">Folder ditambahkan</string>
-    <string name="folder_already_added">Folder ini sudah ditambahkan</string>
+    <string name="folder_not_added">Folder tidak bisa dibaca. Coba pilih ulang.</string>
     <string name="folder_removed">Folder dihapus</string>
     <string name="remove_folder_title">Hapus folder?</string>
     <string name="remove_folder_message">Folder hanya dilepas dari aplikasi. File asli di WhatsApp tidak dihapus.</string>
@@ -21,27 +29,50 @@
     <string name="scan_idle">Pilih folder untuk mulai memindai.</string>
     <string name="scanning">Memindai stiker…</string>
     <string name="scan_done">%1$d stiker ditemukan.</string>
-    <string name="scan_done_warnings">%1$d stiker ditemukan, %2$d file dilewati.</string>
+    <string name="scan_done_warnings">%1$d stiker ditemukan · %2$d file dilewati.</string>
+    <string name="scan_done_fav">%1$d stiker ditemukan · %2$d favorit.</string>
+    <string name="scan_done_warnings_fav">%1$d stiker · %2$d favorit · %3$d file dilewati.</string>
     <string name="scan_failed">Gagal memindai folder.</string>
     <string name="scan_again">Pindai ulang</string>
     <string name="open_gallery">Buka galeri (%1$d)</string>
     <string name="open_gallery_zero">Buka galeri</string>
 
+    <string name="scan_detail_link">Lihat detail file yang dilewati</string>
+    <string name="scan_detail_title">%1$d file dilewati</string>
+    <string name="scan_detail_examples">Contoh file:</string>
+    <string name="scan_detail_hint">Kalau semua file dilewati, coba pilih folder lain, atau kirim ulang stiker di WhatsApp supaya filenya tersimpan.</string>
+    <string name="copy">Salin</string>
+    <string name="close">Tutup</string>
+    <string name="copied">Detail disalin</string>
+
+    <string name="skip_dir_unreadable">folder tidak bisa dibuka</string>
+    <string name="skip_unreadable">file tidak bisa dibaca</string>
+    <string name="skip_too_large">file terlalu besar</string>
+    <string name="skip_not_webp">bukan gambar WebP</string>
+    <string name="skip_broken_header">header WebP rusak</string>
+
+    <string name="only_favorites">Hanya tampilkan favorit</string>
+    <string name="only_favorites_short">Hanya favorit</string>
+    <string name="only_favorites_hint">Favorit dikenali dari daftar stiker yang disimpan WhatsApp di folder Backups/Stickers. Daftar itu juga memuat stiker yang terakhir dipakai.</string>
+
     <string name="how_to_title">Cara pakai</string>
-    <string name="how_to">1. Kirim atau terima stiker di WhatsApp supaya filenya tersimpan.\n2. Di sini, pilih folder Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers.\n3. Untuk stiker pack, tambahkan juga folder WhatsApp Backup Excluded Stickers.\n4. Tekan Pindai ulang, lalu buka galeri untuk menyimpan PNG/WebP.</string>
+    <string name="how_to">1. Kirim atau terima stiker di WhatsApp supaya filenya tersimpan.\n2. Pilih folder Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers.\n3. Untuk stiker pack, tambahkan juga folder WhatsApp Backup Excluded Stickers.\n4. Untuk menandai favorit, tambahkan folder Backups/Stickers.\n5. Tekan Pindai ulang, lalu buka galeri untuk menyimpan PNG/WebP.</string>
     <string name="privacy_note">Semua diproses di HP. Aplikasi ini tidak punya izin internet.</string>
 
     <string name="gallery_title">Stiker (%1$d)</string>
     <string name="gallery_title_zero">Stiker</string>
-    <string name="gallery_summary">%1$d stiker • ketuk stiker untuk menyimpan satu</string>
+    <string name="gallery_summary">%1$d stiker • %2$d favorit • ketuk stiker untuk menyimpan satu</string>
     <string name="gallery_summary_zero">0 stiker</string>
     <string name="gallery_empty_title">Belum ada stiker</string>
     <string name="gallery_empty_hint">Tambahkan folder di layar utama, lalu pindai ulang.</string>
+    <string name="favorites_empty_title">Belum ada favorit terdeteksi</string>
+    <string name="favorites_empty_hint">Pilih folder Backups/Stickers di layar utama, lalu pindai ulang. Favorit yang belum pernah dikirim atau diterima mungkin belum tercatat di daftar WhatsApp.</string>
 
     <string name="save_png">Simpan semua PNG</string>
     <string name="save_webp">Simpan semua WebP</string>
     <string name="save_one_png">Simpan sebagai PNG</string>
     <string name="save_one_webp">Simpan sebagai WebP</string>
+    <string name="favorite_sticker_title">%1$s (favorit)</string>
 
     <string name="export_png_done">%1$d stiker disimpan sebagai PNG</string>
     <string name="export_webp_done">%1$d stiker disimpan sebagai WebP</string>
@@ -51,5 +82,7 @@
     <string name="storage_permission_needed">Izin penyimpanan diperlukan untuk mengekspor</string>
 
     <string name="anim_badge">ANIM</string>
+    <string name="favorite_badge">FAV</string>
+    <string name="dimensions_unknown">ukuran ?</string>
     <string name="sticker_thumbnail">Stiker</string>
 </resources>

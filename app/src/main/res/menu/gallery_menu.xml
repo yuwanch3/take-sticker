@@ -3,4 +3,8 @@
     <item
         android:id="@+id/action_refresh"
         android:title="@string/scan_again" />
+    <item
+        android:id="@+id/action_only_favorites"
+        android:checkable="true"
+        android:title="@string/only_favorites_short" />
 </menu>
